@@ -544,9 +544,9 @@
     (ix.forms.get(q) || []).sort((a, b) => rank(a) - rank(b)).forEach((i) => add(i, 'form'));
     if (q.length >= 3) for (let i = 0; i < dict.length && out.length < n; i++) if (dict[i][0].toLowerCase().startsWith(q)) add(i, 'prefix');
     // English: the closer the match is to the start of the meanings, and the shorter the word, the higher it ranks
-    const eq = q.replace(/^tos+/, ''), hits = [];
-    for (let i = 0; i < dict.length; i++) { const segs = dict[i][4].toLowerCase().split(/;s*/); let best = 99;
-      segs.forEach((sg, k) => { const parts = sg.split(/,s*/).map((x) => x.replace(/^tos+/, '')); const j = parts.indexOf(eq); if (j >= 0) best = Math.min(best, k * 3 + j); else if (parts.some((x) => x.split(' ').includes(eq))) best = Math.min(best, 20 + k); });
+    const eq = q.replace(/^to\s+/, ''), hits = [];
+    for (let i = 0; i < dict.length; i++) { const segs = dict[i][4].toLowerCase().split(/;\s*/); let best = 99;
+      segs.forEach((sg, k) => { const parts = sg.split(/,\s*/).map((x) => x.replace(/^to\s+/, '')); const j = parts.indexOf(eq); if (j >= 0) best = Math.min(best, k * 3 + j); else if (parts.some((x) => x.split(' ').includes(eq))) best = Math.min(best, 20 + k); });
       if (best < 99) hits.push([best, dict[i][0].length, i]); }
     hits.sort((x, y) => x[0] - y[0] || x[1] - y[1]).forEach((h) => add(h[2], 'english'));
     return out;
@@ -788,7 +788,7 @@
     const lastW = l[mEnd];
     if (!hasPerfect && mod < 0 && SX.part.has(lastW) && mEnd >= 3 && subAt < 0 && !isQ) {
       let v = -1; for (let i = cs; i < mEnd; i++) if (fin(i) && !SX.pron.has(l[i])) { v = i; break; }
-      const sv = v >= 0 && opt && opt.isSepVerb ? opt.isSepVerb(l[v], lastW) : '', joined = typeof sv === 'string' && sv ? sv : lastW + l[v].replace(/(t|en)$/, '') + 'en';
+      const sv = v >= 0 && opt && opt.isSepVerb ? opt.isSepVerb(l[v], lastW) : '', joined = typeof sv === 'string' && sv ? sv : v >= 0 ? lastW + l[v].replace(/(t|en)$/, '') + 'en' : ''; // no verb found (v is -1): nothing to join, and nothing is reported below
       if (v >= 0 && v <= cs + 2 && (!opt || !opt.isSepVerb || sv)) {
         mark(v, 'verb'); mark(mEnd, 'part');
         findings.push({ pat: 'separable', title: 'A separable verb: the prefix goes to the end', bullets: [
@@ -1029,7 +1029,8 @@
     let j = L.extractJson(text);
     if (!j) return { words: L.looksLikeListing(text) ? L.parseListing(text) : L.parseVocab(text), lessons: [] };
     if (Array.isArray(j)) j = { words: j };
-    const words = (j.words || []).filter((w) => w && w.nl && w.en).map((w) => ({ nl: String(w.nl), en: String(w.en), article: /^(de|het)$/.test(w.article || '') ? w.article : '', pos: w.pos || (w.article ? 'noun' : 'other'), example: w.example || '', exampleEn: w.exampleEn || '', lesson: w.lesson || '' }));
+    // !w.deleted: a BiggTaal export (Settings > Export everything) still holds the words you deleted, and they must not come back
+    const words = (j.words || []).filter((w) => w && w.nl && w.en && !w.deleted).map((w) => ({ nl: String(w.nl), en: String(w.en), article: /^(de|het)$/.test(w.article || '') ? w.article : '', pos: w.pos || (w.article ? 'noun' : 'other'), example: w.example || '', exampleEn: w.exampleEn || '', lesson: w.lesson || '' }));
     const lessons = (j.lessons || []).filter((l) => l && l.title).map((l) => ({ title: String(l.title), due: l.due || '', notes: l.notes || '', status: l.status || 'todo' }));
     return { words, lessons };
   };

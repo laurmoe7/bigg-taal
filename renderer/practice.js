@@ -374,8 +374,8 @@ Object.assign(ACT, {
   },
   'ord-reset': (el) => orderSet(el.dataset.id, []),
   'ws-self': (el) => {
-    const sh = sheetById(ui.sheetId), it = sh.items.find((x) => x.id === el.dataset.id);
-    const r = sh.results[it.id]; r.verdict = el.dataset.v; r.by = 'self'; recordResult(sh, it, r); save(); const k = $('#main').scrollTop; render(); $('#main').scrollTop = k;
+    const sh = sheetById(el.dataset.sid || ui.sheetId), it = sh && sh.items.find((x) => x.id === el.dataset.id), r = it && sh.results[it.id]; if (!r) return; // sid: the worksheet the button was on (this runs a moment after the click, and you may have left it by then)
+    r.verdict = el.dataset.v; r.by = 'self'; recordResult(sh, it, r); save(); const k = $('#main').scrollTop; render(); $('#main').scrollTop = k;
   },
   'ws-explain-all': () => { S.explainAll = !S.explainAll; save(); render(); },
   'ws-copy-check': (el) => { const sh = sheetById(el.dataset.id); copyText(L.checkPrompt(sh, { explainAll: !!S.explainAll })); },
@@ -433,7 +433,7 @@ document.addEventListener('change', (e) => {
   const baseSelf = ACT['ws-self'];
   ACT['ws-self'] = (el) => {
     if (el.classList.contains('picked')) return;
-    el.classList.add('picked'); el.closest('.v-self').classList.add('chose-' + el.dataset.v);
+    el.classList.add('picked'); el.dataset.sid = ui.sheetId; el.closest('.v-self').classList.add('chose-' + el.dataset.v);
     burstBits(el.dataset.v === 'right' ? '✨' : '💗');
     setTimeout(() => baseSelf(el), 450);
   };

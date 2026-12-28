@@ -474,9 +474,11 @@ const ACT = {
   'listen-next': () => { const l = ui.listen; l.i++; if (!l.queue[l.i]) gainXp(XP.session); l.coach = { kind: 'ask', act: '', line: rnd(LISTEN_ASK), played: true }; l.res = null; l.typed = ''; l.picked = ''; prepListen(); render(); if (l.queue[l.i]) setTimeout(listenSay, 150); },
   'word-save': () => {
     const nl = $('#w-nl').value.trim(), en = $('#w-en').value.trim(); if (!nl || !en) return toast('Need both Dutch and English');
-    const o = { nl, en, article: $('#w-art').value, example: $('#w-ex').value.trim(), trick: ($('#w-trick') || { value: '' }).value.trim() }; o.pos = o.article ? 'noun' : guessPos(nl);
-    o.exampleEn = o.example && ui.exEn && ui.exEn[0] === o.example ? ui.exEn[1] : ''; ui.exEn = null; ui.exFound = null;
-    if (ui.edit) Object.assign(S.words.find((w) => w.id === ui.edit), o); else S.words.push(L.newWord(o));
+    const o = { nl, en, article: $('#w-art').value, example: $('#w-ex').value.trim(), trick: ($('#w-trick') || { value: '' }).value.trim() }, old = ui.edit ? S.words.find((w) => w.id === ui.edit) : null;
+    // an edited word keeps what the form does not show: its kind (verb, noun...) while the Dutch and de/het stay the same, and the English of an example that was not changed
+    o.pos = o.article ? 'noun' : old && old.pos && old.nl === nl && (old.article || '') === o.article ? old.pos : guessPos(nl);
+    o.exampleEn = o.example && ui.exEn && ui.exEn[0] === o.example ? ui.exEn[1] : old && old.example === o.example ? old.exampleEn || '' : ''; ui.exEn = null; ui.exFound = null;
+    if (old) Object.assign(old, o); else S.words.push(L.newWord(o));
     const wasEdit = !!ui.edit; ui.edit = null; if (wasEdit) ui.words.tab = ui.words.back || 'all'; save(); toast(wasEdit ? 'Saved' : 'Added ' + nl); render();
   },
   'word-del': (el) => { const w = S.words.find((x) => x.id === el.dataset.id); w.deleted = true; save(); toast('Deleted ' + w.nl); render(); },

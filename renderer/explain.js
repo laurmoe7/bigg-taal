@@ -35,7 +35,8 @@ async function sxInit() {
     while (at < order.length && at < limit && performance.now() - t0 < 12) {
       const nl = SENTENCES[order[at++]][0];
       if (nl.length > 85 || !/^[A-Z]/.test(nl) || !/[.?!]$/.test(nl)) continue;
-      const r = sxExplain(nl); if (r) r.pats.forEach((p) => { if (pools[p].length < want) pools[p].push(order[at - 1]); });
+      let r = null; try { r = sxExplain(nl); } catch {} // one odd sentence must never stop the whole search
+      if (r) r.pats.forEach((p) => { if (pools[p].length < want) pools[p].push(order[at - 1]); });
     }
     st.scanned = at;
     if (!st.cur && Object.values(pools).some((a) => a.length)) { sxNext(); if (ui.view === 'grammar' && (ui.grTab === 'explain' || ui.grTab === 'build')) render(); }

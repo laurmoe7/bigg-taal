@@ -113,11 +113,11 @@ function azProblem(e) { // remember what went wrong and tell the page, at most o
   if (win && !win.isDestroyed() && Date.now() - (azTold[azLast] || 0) > 300000) { azTold[azLast] = Date.now(); win.webContents.send('azure:problem', azLast); }
 }
 async function azSynth(text, voice, ls) {
-  const key = azKey(), month = azure.monthOf(), c = azRead();
+  const key = azKey(), month = azure.monthOf(), c = azRead(), n = azure.billable(text, ls); // what Azure counts: the text plus the speed markup
   if (!key) throw new azure.AzureError('auth', 'no key');
-  if (!azure.canSpend(c.usage, month, text.length)) throw new azure.AzureError('limit', 'the free characters of this month are used up');
+  if (!azure.canSpend(c.usage, month, n)) throw new azure.AzureError('limit', 'the free characters of this month are used up');
   const buf = await azure.synthesize({ key, region: c.region || 'westeurope', voice, text, ls });
-  const c2 = azRead(); c2.usage = azure.addUsage(c2.usage, month, text.length); azWrite(c2);
+  const c2 = azRead(); c2.usage = azure.addUsage(c2.usage, month, n); azWrite(c2);
   return buf;
 }
 ipcMain.handle('azure:get', () => { const c = azRead(), m = azure.monthOf(); return { hasKey: !!azKey(), region: c.region || 'westeurope', month: m, chars: azure.usedIn(c.usage, m), limit: azure.FREE_CHARS, safe: azure.SAFE_CHARS, secure: safeStorage.isEncryptionAvailable(), last: azLast }; });
