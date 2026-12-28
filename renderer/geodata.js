@@ -175,14 +175,16 @@ function geoLev(a, b) {
 }
 // field is 'name' (the country or province) or 'cap' (its capital). Accents and capitals do not matter.
 // right | close (a typo) | english (you typed the English name) | wrong
-function geoJudge(typed, item, field) {
+// items (optional): the whole deck. One letter off is only a typo when it is not the name of another place in it (Zambia for Gambia is wrong).
+function geoJudge(typed, item, field, items) {
   const t = geoNorm(typed); if (!t) return 'wrong';
   const want = [item[field], ...(item[field + 'Alt'] || [])].map(geoNorm).filter(Boolean);
   if (want.includes(t)) return 'right';
   const en = geoNorm(field === 'name' ? item.en : item.capEn);
   if (en && t === en) return 'english';
-  if (want.some((w) => w.length > 4 && geoLev(t, w) <= 1)) return 'close';
-  return 'wrong';
+  if (!want.some((w) => w.length > 4 && geoLev(t, w) <= 1)) return 'wrong';
+  const other = (items || []).some((x) => x !== item && [x[field], ...(x[field + 'Alt'] || []), field === 'name' ? x.en : x.capEn].some((n) => n && geoNorm(n) === t));
+  return other ? 'wrong' : 'close';
 }
 // how well an item is known, from its tally { c: right answers, m: misses }
 function geoLevel(rec) {

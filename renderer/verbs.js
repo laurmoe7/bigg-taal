@@ -38,14 +38,20 @@ const vtStats = () => (S.verbs = S.verbs || {});
 const vtNorm = (s) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
 const vtParts = (v) => `<b>${esc(v.inf)}</b> – ${esc(v.past.split('|')[0])}${v.pl ? ' / ' + esc(v.pl.split('|')[0]) : ''} – ${esc(v.part)} ${v.aux ? ` <span class="muted">(${esc(v.aux)})</span>` : ''}`;
 
+// A verb that splits in a sentence (opbellen: ik bel op) shows it in its participle, where "ge" goes after the first part: opgebeld, doorgegeven,
+// meegenomen. One whose second part has a fixed beginning of its own has no "ge" at all (voorbereiden, voorbereid), so that one goes by its shape.
+const vtSeparable = (inf, part) => {
+  for (let i = 2; i < inf.length - 2; i++) if (inf.slice(0, i) !== 'ge' && inf.slice(0, i) === part.slice(0, i) && part.slice(i, i + 2) === 'ge' && inf.slice(i, i + 2) !== 'ge') return true; // not "ge" itself: geven, gegeven
+  const s = L.sepSplit(inf); return !!s && /^(be|ver|ont|her|ge)/.test(s.rest);
+};
 // the verbs in your own list, with their forms from the dictionary (past tense, participle, hebben or zijn)
 async function vtMyVerbs() {
   try { await loadData('dict'); } catch { return []; }
   const out = [], seen = new Set();
   for (const w of liveWords()) {
-    const nl = w.nl.toLowerCase().replace(/^(zich|te)\s+/, '').trim(); if (seen.has(nl) || !/en$/.test(nl) || L.sepSplit(nl)) continue; // separable verbs split in a sentence, so they are left out
+    const nl = w.nl.toLowerCase().replace(/^(zich|te)\s+/, '').trim(); if (seen.has(nl) || w.article || w.pos === 'noun' || !/n$/.test(nl)) continue; // a de/het word is not a verb here, also when it looks like one (de reden)
     const e = (dictIndex().forms.get(nl) || []).map((i) => DICT[i]).find((x) => x[1] === 'v' && x[0].toLowerCase() === nl); if (!e || !e[3]) continue;
-    const f = e[3].split(','); if (f.length < 2 || !f[0] || !f[1] || /\s/.test(f[0])) continue;
+    const f = e[3].split(','); if (f.length < 2 || !f[0] || !f[1] || /\s/.test(f[0]) || vtSeparable(nl, f[1].toLowerCase())) continue; // separable verbs split in a sentence, so they are left out
     const aux = /zijn/.test(f[2] || '') && !/hebben/.test(f[2] || '') ? 'zijn' : /hebben/.test(f[2] || '') && !/zijn/.test(f[2] || '') ? 'hebben' : ''; // both, or unknown: not asked
     seen.add(nl); out.push({ inf: nl, en: w.en || e[4].split(';')[0], past: f[0], pl: '', part: f[1], aux, reg: false, mine: true });
   }
@@ -54,8 +60,8 @@ async function vtMyVerbs() {
 async function vtPool(pool) {
   const irreg = VERBS_IRREG.map((a) => vtVerb(a, false)), reg = VERBS_REG.map((a) => vtVerb(a, true));
   if (pool === 'irreg') return irreg; if (pool === 'reg') return reg;
-  const mine = await vtMyVerbs();
-  return pool === 'mine' ? mine : irreg.concat(reg, mine);
+  const mine = await vtMyVerbs(), have = new Set(irreg.concat(reg).map((v) => v.inf));
+  return pool === 'mine' ? mine : irreg.concat(reg, mine.filter((v) => !have.has(v.inf))); // Everything: a verb of yours that is in the lists already is asked once, not twice
 }
 // one question per verb: the ones you miss most are picked first
 function vtBuild(verbs, focus, n) {
@@ -110,7 +116,7 @@ Object.assign(ACT, {
   'vt-pool': (el) => { vtState.pool = el.dataset.v; render(); },
   'vt-focus': (el) => { vtState.focus = el.dataset.v; render(); },
   'vt-go': async () => { vtState.n = +readField('vt-n') || vtState.n; await vtStartRound(await vtPool(vtState.pool)); },
-  'vt-submit': () => vtAnswer(readField('vt-in')),
+  'vt-submit': () => { const t = readField('vt-in'); if (!String(t || '').trim()) return toast('Type something first, or press "I do not know"'); vtAnswer(t); },
   'vt-skip': () => vtAnswer(''),
   'vt-pick': (el) => vtAnswer(el.dataset.v),
   'vt-next': () => { const s = vtState; if (!s.res) return; if (s.i + 1 >= s.items.length) { s.screen = 'done'; gainXp(15); chime('goal'); if (s.right === s.items.length) confetti(); } else { s.i++; s.res = null; s.typed = ''; } render(); },
@@ -118,8 +124,9 @@ Object.assign(ACT, {
   'vt-missed': () => vtStartRound(vtState.items.filter((x) => x.bad).map((x) => x.v)),
   'vt-menu': () => { vtState.screen = 'start'; render(); },
 });
+document.addEventListener('change', (e) => { if (e.target.id === 'vt-n') vtState.n = +e.target.value || vtState.n; }); // remembered when the page is drawn again
 document.addEventListener('keydown', (e) => { // Enter goes on to the next question
-  if (e.key !== 'Enter' || ui.view !== 'grammar' || ui.grTab !== 'verbs' || vtState.screen !== 'q' || !vtState.res) return;
+  if (e.key !== 'Enter' || e.repeat || ui.view !== 'grammar' || ui.grTab !== 'verbs' || vtState.screen !== 'q' || !vtState.res) return;
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && !e.target.disabled) return;
   e.preventDefault(); ACT['vt-next']();
 });

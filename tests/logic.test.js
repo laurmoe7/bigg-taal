@@ -512,3 +512,22 @@ test('sentence explainer: a sentence that ends in a little word but has no verb 
   for (const s of ['Hou je schoenen aan.', 'Hou daar toch mee op.', 'Tom moedigde Maria aan.']) assert.equal(L.explainSentence(s, { isVerb: () => false, isSepVerb: () => '' }), null);
   assert.equal(L.explainSentence('Hou je schoenen aan.'), null);
 });
+
+test('your birthday: it is earned next to a holiday on the same day, and 29 February moves to the 28th', () => {
+  const d = (y, m, day) => new Date(y, m - 1, day);
+  L.setBirthday('1990-12-20'); // a birthday in the Christmas week
+  assert.equal(L.isBirthday(d(2026, 12, 20)), true); assert.equal(L.isBirthday(d(2026, 12, 21)), false);
+  assert.equal(L.holidayOf(d(2026, 12, 20), true), 'christmas'); // the holiday of the day, the birthday aside
+  L.setBirthday('1990-05-05'); assert.equal(L.holidayOf(d(2026, 5, 5)), 'birthday'); assert.equal(L.holidayOf(d(2026, 5, 5), true), 'bevrijding');
+  L.setBirthday('2000-02-29');
+  assert.equal(L.isBirthday(d(2028, 2, 29)), true); assert.equal(L.isBirthday(d(2028, 2, 28)), false); // a leap year: the real day
+  assert.equal(L.isBirthday(d(2027, 2, 28)), true); assert.equal(L.holidayOf(d(2027, 2, 28)), 'birthday'); assert.equal(L.isBirthday(d(2027, 3, 1)), false);
+  L.setBirthday(''); assert.equal(L.isBirthday(d(2026, 5, 5)), false); assert.equal(L.holidayOf(d(2026, 5, 5)), 'bevrijding');
+});
+
+test('word forms: a verb with a double letter before -en loses one in its stem (zeggen: zeg, zegt, gezegd)', () => {
+  const f = L.wordForms('zeggen', 'verb');
+  for (const x of ['zeg', 'zegt', 'gezegd', 'zeggen']) assert.ok(f.includes(x), x);
+  assert.ok(L.wordForms('ontdekken', 'verb').includes('ontdekte'));
+  const c = L.clozeOf('Ik zeg het nog een keer.', 'zeggen', 'verb'); assert.ok(c && c.form === 'zeg');
+});

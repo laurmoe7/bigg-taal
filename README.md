@@ -16,7 +16,7 @@ npm install
 npm start          # run the app
 npm test           # logic tests
 npm run voices     # downloads the Piper engine + Dutch voices into ./voices (checksum-verified)
-npm run dist       # builds dist/BiggTaal Setup x.y.z.exe (fetches voices first if missing)
+npm run dist       # builds dist/BiggTaal-Setup-x.y.z.exe (fetches voices first if missing)
 ```
 
 Data is saved in `%APPDATA%\biggtaal\data.json` (one backup per day beside it).
@@ -68,7 +68,7 @@ Listening uses natural offline Dutch voices (alex, pim) from [Piper](https://git
 - **Mistakes review** (Today): words you missed in the last 7 days across flashcards, listening and worksheets, ready to practise as flashcards, a listening round or a worksheet.
 - **Saved setups** (Worksheets > Practice with Claude): name and reuse your favourite worksheet requests.
 - **Progress**: weekly cards, listening answers, new words and accuracy compared with last week, a 14-day activity chart, your word-growth line, weak skills, trouble words and sounds.
-- **Seasons and holidays** (Settings > Seasons & holidays): like on Varken board, Bigg wears a scarf in winter, shades in summer, and a hat for Christmas, Halloween, King's Day, Easter, Sinterklaas, New Year, Carnival, Valentine, St Patrick, Mother's and Father's Day, Prinsjesdag, Sint-Maarten, Bevrijdingsdag, 4th of July, Thanksgiving and your birthday, with falling petals, snow or leaves. He says seasonal things too. Switch it off, or try any look, in Settings.
+- **Seasons and holidays**: like on Varken board, Bigg wears a scarf in winter, shades in summer, and a hat for Christmas, Halloween, King's Day, Easter, Sinterklaas, New Year, Carnival, Valentine, St Patrick, Mother's and Father's Day, Prinsjesdag, Sint-Maarten, Bevrijdingsdag, 4th of July, Thanksgiving and your birthday, with falling petals, snow or leaves. He says seasonal things too. Pick another outfit, or none, in the Wardrobe.
 - **Levels** instead of streaks: every card, listening answer, worksheet question, added word and finished session earns XP. Reaching a new level (Zaadje, Kiem, Spruit, Scheut, Knop, Bloempje...) gets a celebration from Bigg. Your level and XP bar are in the side menu and on the Today page.
 - **Themes and polish**: seven colour themes (Slate, Lagoon, Plum, Forest, Dusty, and the light Cream and Blossom), themed dropdown menus everywhere, ripples on buttons, animated checkboxes and sliders, bars that grow in, numbers that count up and a softly drifting background. Reduced-motion settings in Windows turn the movement off.
 - **Hard mode** (worksheets): a switch on every worksheet and in Quick practice. Bigg leaves his dictionary at home and right answers give 50% more XP.

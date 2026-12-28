@@ -25,7 +25,8 @@ const bgOwned = (id) => !!BG_DEFS[id] && (!BG_DEFS[id].earn || wd().owned.includ
 const lookName = (id) => (LOOK_DEFS[id] ? LOOK_DEFS[id].label.replace(/\s*\(.*\)\s*$/, '').replace(/^[^\p{L}\p{N}]+/u, '') : id);
 const lookEmoji = (id) => (LOOK_DEFS[id] ? (LOOK_DEFS[id].label.match(/^\S+/) || [''])[0] : '');
 const lookWhen = (id) => ((LOOK_DEFS[id] && LOOK_DEFS[id].label.match(/\(([^)]*)\)/)) || [])[1] || '';
-const bgHow = (id) => (BG_DEFS[id].earn === 'birthday' ? 'Unlocked on ' + lookName('birthday') + (lookWhen('birthday') ? ' (' + lookWhen('birthday') + ')' : '') : 'Free');
+const bgDay = () => lookName('birthday') + (lookWhen('birthday') ? ' (' + lookWhen('birthday') + ')' : '');
+const bgHow = (id) => (BG_DEFS[id].earn === 'birthday' ? 'Unlocked on ' + bgDay() : 'Free');
 
 function earn(id) { // id: a look id, or 'bg:<id>'. The celebration comes once everything new has been collected (flushEarned).
   const w = wd(); if (w.owned.includes(id)) return false;
@@ -37,10 +38,10 @@ const earnLook = (id) => !!LOOK_DEFS[id] && earn(id);
 const earnBg = (id) => !!BG_DEFS[id] && earn('bg:' + id);
 // called when the app opens, when you come back to it, and when you level up
 function collectEarned() { // earns everything that is due now and returns the new ids, without showing anything
-  if (!S || !S.settings) return [];
-  const h = L.holidayOf(new Date());
+  if (!stateLoaded) return [];
+  const now = new Date(), h = L.holidayOf(now, true); // the holiday of the day and your birthday are earned side by side: a birthday at Christmas or on King's Day gives both hats
   if (h && lookIsHoliday(h)) earnLook(h);
-  if (h === 'birthday') earnBg('confetti');
+  if (L.isBirthday(now)) { earnLook('birthday'); earnBg('confetti'); }
   const lv = levelNow().level;
   for (const id of Object.keys(LOOK_DEFS)) if (lookIsLevel(id) && lv >= LOOK_DEFS[id].level) earnLook(id);
   const batch = ui.earnBatch || []; ui.earnBatch = []; return batch;
@@ -66,7 +67,7 @@ window.addEventListener('focus', () => { try { checkEarned(); } catch {} });
 const eye = (act, id) => `<span class="wd-eye" data-act="${act}" data-v="${id}" title="Preview on Bigg">👁</span>`;
 function wdTile(id, fresh, worn) {
   const own = lookOwned(id), on = worn === id, sub = on ? 'Wearing' : own ? 'Wear' : lookIsLevel(id) ? '🔒 Reach level ' + LOOK_DEFS[id].level : '🔒 ' + (lookWhen(id) || 'On the holiday');
-  return `<button class="wd-tile ${on ? 'on' : ''} ${own ? '' : 'lock'}" data-act="wd-wear" data-v="${id}" title="${esc(own ? lookName(id) : 'Open BiggTaal on ' + lookName(id) + (lookWhen(id) ? ' (' + lookWhen(id) + ')' : '') + ' to earn this')}">
+  return `<button class="wd-tile ${on ? 'on' : ''} ${own ? '' : 'lock'}" data-act="wd-wear" data-v="${id}" title="${esc(own ? lookName(id) : lookIsLevel(id) ? 'Reach level ' + LOOK_DEFS[id].level + ' to earn this' : 'Open BiggTaal on ' + lookName(id) + (lookWhen(id) ? ' (' + lookWhen(id) + ')' : '') + ' to earn this')}">
     ${fresh ? '<span class="wd-new">NEW</span>' : ''}${eye('wd-preview', id)}${pigSvg('happy', 'wd-pig', { stage: pigStage(), look: id, bg: '' })}<b>${esc(lookEmoji(id))} ${esc(lookName(id))}</b><small>${esc(sub)}</small></button>`;
 }
 function wdSpecial(act, v, emoji, name, sub, on, pig) {
@@ -87,7 +88,7 @@ VIEWS.wardrobe = () => {
   const got = holiday.filter(lookOwned).length + levels.filter(lookOwned).length, total = holiday.length + levels.length;
   const tiles = (ids) => ids.map((id) => wdTile(id, fresh.has(id), w.worn)).join('');
   const bgs = Object.keys(BG_DEFS), bgGot = bgs.filter(bgOwned).length;
-  const lockNote = pv && !lookOwned(pv) ? (lookIsLevel(pv) ? 'Reach level ' + LOOK_DEFS[pv].level : 'Open BiggTaal on ' + lookName(pv) + (lookWhen(pv) ? ' (' + lookWhen(pv) + ')' : '')) + ' to earn this hat.' : pvBg && !bgOwned(pvBg) ? bgHow(pvBg) + ' to unlock this background.' : '';
+  const lockNote = pv && !lookOwned(pv) ? (lookIsLevel(pv) ? 'Reach level ' + LOOK_DEFS[pv].level : 'Open BiggTaal on ' + lookName(pv) + (lookWhen(pv) ? ' (' + lookWhen(pv) + ')' : '')) + ' to earn this hat.' : pvBg && !bgOwned(pvBg) ? 'Open BiggTaal on ' + bgDay() + ' to unlock this background.' : '';
   const previewing = pv || pvBg;
   const side = `<aside class="card wd-side">
     <div class="wd-stage">${pigSvg('happy', 'wd-big', { stage: pigStage(), look: showLook, bg: showBg })}</div>
@@ -128,7 +129,8 @@ Object.assign(ACT, {
   'celeb-go': () => { document.querySelectorAll('.celeb').forEach((x) => x.remove()); ui.wdTab = 'hats'; go('wardrobe'); },
   'celeb-wear': (el) => {
     const id = el.dataset.v, w = wd(); document.querySelectorAll('.celeb').forEach((x) => x.remove());
-    if (id.startsWith('bg:')) { w.bg = id.slice(3); ui.wdTab = 'bg'; } else { w.worn = id; ui.wdTab = 'hats'; }
+    // only something he owns is put on for good; anything else (the try-out in the developer tools) is just shown on him
+    if (id.startsWith('bg:')) { const b = id.slice(3); if (bgOwned(b)) w.bg = b; else ui.wdPreviewBg = b; ui.wdTab = 'bg'; } else { if (lookOwned(id)) w.worn = id; else ui.wdPreview = id; ui.wdTab = 'hats'; }
     save(); ui.sideSig = ''; go('wardrobe');
   },
   'dev-celeb': () => { const v = readField('dev-hat'); if (v) celebrate([v]); },

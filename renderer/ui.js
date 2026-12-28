@@ -211,7 +211,7 @@ window.addEventListener('focus', idleCheck);
 document.addEventListener('visibilitychange', idleCheck);
 
 // if the saved data finished loading before the last scripts ran, the first draw may have been too early: draw the page again now
-if (typeof S !== 'undefined' && S && S.settings) { render(); if (typeof checkEarned === 'function') checkEarned(); }
+if (stateLoaded) { render(); if (typeof checkEarned === 'function') checkEarned(); }
 
 // ---------- mini Bigg in the corner oinks when you click him ----------
 function oink() {

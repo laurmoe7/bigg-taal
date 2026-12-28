@@ -209,7 +209,7 @@ Object.assign(ACT, {
 document.addEventListener('change', (e) => {
   if (e.target.id === 'ph-cat-sel') { phPrefs().cats = e.target.value ? [e.target.value] : []; save(); render(); } if (e.target.id === 'ph-n') { phPrefs().n = +e.target.value; save(); render(); } });
 document.addEventListener('keydown', (e) => {
-  if (ui.view !== 'cards' || ui.cardsTab !== 'phrases' || !ph.sess || !phCur() || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (ui.view !== 'cards' || ui.cards || ui.cardsTab !== 'phrases' || !ph.sess || !phCur() || e.ctrlKey || e.metaKey || e.altKey) return; // ui.cards: word cards are on the screen, and a phrase session kept for later must not answer to their keys
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
   const s = ph.sess, c = phCur(), hk = hotkeys(), k = keyOf(e);
   if (!s.flipped && c.q.kind === 'flip' && (k === hk.flip || e.key === 'Enter')) { e.preventDefault(); phReveal(); }

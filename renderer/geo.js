@@ -236,7 +236,7 @@ Object.assign(ACT, {
     const s = geo.sess; if (!s || s.res) return;
     const d = s.d, q = s.queue[s.i], it = d.items.find((x) => x.id === q.id), k = d.kinds.find((x) => x.id === q.kind), typed = ($('#geo-in') || {}).value || '';
     if (!typed.trim()) return toast('Type something first, or press "I don\'t know"');
-    geoAnswer(geoJudge(typed, it, k.field), '', typed.trim());
+    geoAnswer(geoJudge(typed, it, k.field, d.items), '', typed.trim());
   },
   'geo-skip': () => { const s = geo.sess; if (s && !s.res) geoAnswer('wrong', '', ''); },
   'geo-hint': () => { const s = geo.sess; if (!s || s.res) return; s.hint = Math.min(2, s.hint + 1); const typed = ($('#geo-in') || {}).value || ''; render(); const i = $('#geo-in'); if (i) { i.value = typed; i.focus(); } },

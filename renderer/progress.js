@@ -91,4 +91,4 @@ VIEWS.progress = () => {
   </div>`;
 };
 ACT['ws-from-weak-go'] = () => { askPrefs().weak = true; go('sheets'); ui.wsTab = 'practice'; ui.sheetId = ''; render(); };
-if (typeof S !== 'undefined' && S && S.settings) snapshotToday();
+if (stateLoaded) snapshotToday(); // only when the saved data arrived before this file ran (otherwise load() in app.js does it)
