@@ -16,14 +16,15 @@ const sbMyForms = () => { // every form of the words you are learning, to find s
   const set = new Set(); live.forEach((w) => L.wordForms(w.nl.replace(/^(de|het|een|zich)\s+/i, ''), w.pos).forEach((f) => set.add(f.toLowerCase())));
   return (sbMine = { n: live.length, set }).set;
 };
+const sbWhole = (nl) => !L.tokenize(nl).some((x) => x.t && /[\d'’‘\p{L}]/u.test(x.t)); // the tiles are whole words: a sentence with a number or a loose 's (in 2003, 's nachts) would lose that piece
 
 function sbNext() {
   const st = sxState, pool = sb.pat === 'all' ? [].concat(...Object.values(st.pools)) : st.pools[sb.pat] || [];
   sb.res = null; sb.bad = []; sb.hint = 0; sb.retry = false;
   if (!pool.length) { sb.cur = null; return; }
-  const mine = sbMyForms(); let best = null, bestScore = -1;
+  const mine = sbMyForms(); let best = null, bestScore = -Infinity;
   for (const i of L.pick(pool, Math.min(pool.length, 40))) { // the best of a few random ones: short enough to build, not seen lately, with your words
-    const pair = SENTENCES[i], r = sxExplain(pair[0]); if (!r || r.words.length < 4 || r.words.length > 10) continue;
+    const pair = SENTENCES[i], r = sxExplain(pair[0]); if (!r || r.words.length < 4 || r.words.length > 10 || !sbWhole(pair[0])) continue;
     if (sb.pat !== 'all' && !r.pats.includes(sb.pat)) continue;
     const seen = sb.recent.indexOf(i), score = r.words.filter((w) => mine.has(w.toLowerCase())).length + Math.random() - (seen >= 0 ? 100 - seen : 0); // one seen lately only when nothing else fits, the oldest first
     if (score > bestScore) { best = { i, nl: pair[0], en: pair[1], r }; bestScore = score; }

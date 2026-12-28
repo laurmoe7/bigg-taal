@@ -94,7 +94,7 @@ function levelCard() {
     <div class="lvgraph" id="lvgraph">${lvGraph()}</div><div class="muted lvcap" id="lvcap">${lvCaption()}</div></div>`;
 }
 // if the saved data finished loading before this file ran, set up XP now (otherwise load() in app.js does it)
-if (typeof S !== 'undefined' && S && S.settings) { initXp(); if (typeof render === 'function' && ui.view) render(); }
+if (stateLoaded) { initXp(); if (typeof render === 'function' && ui.view) render(); }
 
 Object.assign(ACT, {
   'dev-level': () => { const n = Math.max(2, Math.min(99, +readField('dev-lv') || 2)); levelUp(L.levelInfo(L.XP_TO[n])); },

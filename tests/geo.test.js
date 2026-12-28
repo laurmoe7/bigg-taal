@@ -25,6 +25,13 @@ test('typed answers: accents and capitals do not matter, typos are close, Englis
   assert.equal(G.geoJudge('', be, 'name'), 'wrong');
   assert.equal(G.geoJudge('den bosch', den, 'cap'), 'right');
 });
+test('typed answers: one letter off is not a typo when it is the name of another place in the deck', () => {
+  const gm = G.AFRICA.find((c) => c.name === 'Gambia');
+  assert.equal(G.geoJudge('Zambia', gm, 'name'), 'close'); // without the deck there is nothing to compare with
+  assert.equal(G.geoJudge('Zambia', gm, 'name', G.AFRICA), 'wrong');
+  assert.equal(G.geoJudge('Gambi', gm, 'name', G.AFRICA), 'close'); // a real typo still counts as close
+  assert.equal(G.geoJudge('gambia', gm, 'name', G.AFRICA), 'right');
+});
 test('levels and the question queue: weakest first', () => {
   assert.equal(G.geoLevel(undefined), 'new'); assert.equal(G.geoLevel({ c: 1, m: 0 }), 'learning');
   assert.equal(G.geoLevel({ c: 3, m: 1 }), 'known'); assert.equal(G.geoLevel({ c: 5, m: 0 }), 'mastered');

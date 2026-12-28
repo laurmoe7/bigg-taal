@@ -1,5 +1,6 @@
 // BiggTaal page code. State S is saved whole through window.vt (Electron) or localStorage (fallback).
 let S = L.emptyState();
+let stateLoaded = false; // true once the saved data has arrived. Until then S is an empty stand-in: it must not be saved (that would put an empty file over your words) or drawn as if it were yours
 const ui = { view: 'home', cards: null, listen: null, say: '', words: { q: '', sort: 'new' }, edit: null, draftText: '' };
 const $ = (s, r) => (r || document).querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -10,6 +11,7 @@ const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => (o && o[k] != null ? o[
 // ---------- saving ----------
 let saveT = 0;
 function save() {
+  if (!stateLoaded) return;
   clearTimeout(saveT);
   saveT = setTimeout(() => { saveT = 0; if (window.vt) window.vt.save(S); else try { localStorage.setItem('biggtaal', JSON.stringify(S)); } catch {} }, 250);
 }
@@ -22,7 +24,7 @@ window.addEventListener('beforeunload', () => {
 async function load() {
   let d = null;
   try { d = window.vt ? await window.vt.load() : JSON.parse(localStorage.getItem('biggtaal') || 'null'); } catch {}
-  S = L.fixState(d); if (S.settings.keys && S.settings.keys.skip === '4') S.settings.keys.skip = '5'; /* 4 was the first default, but 1-4 pick the answers in the Bonus quizzes */ applyTheme(); applyBgFx(); refreshBirthday(); if (typeof snapshotToday === 'function') snapshotToday(); if (typeof initXp === 'function') initXp();
+  S = L.fixState(d); stateLoaded = true; if (S.settings.keys && S.settings.keys.skip === '4') S.settings.keys.skip = '5'; /* 4 was the first default, but 1-4 pick the answers in the Bonus quizzes */ applyTheme(); applyBgFx(); refreshBirthday(); if (typeof snapshotToday === 'function') snapshotToday(); if (typeof initXp === 'function') initXp();
   if (!S.seeded) {
     const w = L.parseVocab(SEED_WORDS); 
     S.words = L.mergeWords(S.words, w).words; S.seeded = true; save();

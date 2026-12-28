@@ -88,6 +88,7 @@ const LOOK_DEFS = {
   legend: { label: '🌟 Legend tiara (level 99)', hat: 'legend', level: 99 },
   fourth: { label: '🎆 4th of July (3-4 Jul)', hat: 'fourth' },
 };
+if (new Date(new Date().getFullYear(), 3, 27).getDay() === 0) LOOK_DEFS.kingsday.label = "👑 King's Day (26 Apr)"; // in a year when the 27th is a Sunday, King's Day is the day before
 
 // What Bigg says on special days and in each season (he is always sweet).
 const LOOK_SAYS = {
@@ -131,7 +132,7 @@ const SEASON_BG = { winter: 'snow', spring: 'petal', summer: 'sun', autumn: 'lea
 const bgChoice = () => (S && S.wardrobe && S.wardrobe.bg) || 'auto'; // 'auto' (the season, and confetti on your birthday), 'none', or a background in the wardrobe
 const currentBg = () => {
   const b = bgChoice(); if (b === 'none') return ''; if (b !== 'auto' && FALLS[b]) return b;
-  if (L.holidayOf(new Date()) === 'birthday' && S.wardrobe && (S.wardrobe.owned || []).includes('bg:confetti')) return 'confetti';
+  if (L.isBirthday(new Date()) && S.wardrobe && (S.wardrobe.owned || []).includes('bg:confetti')) return 'confetti';
   return SEASON_BG[L.seasonOf()] || '';
 };
 const currentLook = () => {
@@ -142,7 +143,7 @@ const currentLook = () => {
 // Things he says because of the day: holidays often, seasons now and then.
 function contextLines(d) {
   const worn = wornChoice();
-  if (worn !== 'auto' && worn !== 'none' && (LOOK_SAYS[worn] || SEASON_SAYS[worn])) return LOOK_SAYS[worn] || SEASON_SAYS[worn]; // an outfit you picked
+  if (worn !== 'auto' && worn !== 'none' && (LOOK_SAYS[worn] || SEASON_SAYS[worn])) return (LOOK_SAYS[worn] || SEASON_SAYS[worn]).map((s) => s.replace(/\{name\}/g, userName() || 'friend')); // an outfit you picked
   if (worn === 'none' || (!lookOn() && !looksPrefs.preview)) return [];
   const date = d || new Date(), hol = L.holidayOf(date), out = [];
   if (hol && LOOK_SAYS[hol]) out.push(...LOOK_SAYS[hol], ...LOOK_SAYS[hol]);

@@ -34,6 +34,7 @@ function rcStart() {
 }
 function rcTick() {
   const r = ui.rc; if (!r || r.screen !== 'play') return clearInterval(r && r.tid);
+  if (!r.deadline) return; // "No limit": there is no clock to run out
   const left = Math.max(0, Math.ceil((r.deadline - Date.now()) / 1000)), el = document.getElementById('rc-timer');
   if (el) { el.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; el.classList.toggle('warn', left <= 15); }
   if (left <= 0) rcFinish();
@@ -104,7 +105,10 @@ function rcView() {
     <div class="row" style="margin-top:14px">${ownMissed ? '<button class="primary" data-act="rc-practise">Practise the ones I missed</button>' : ''}${r.band && newMissed ? `<button class="${ownMissed ? 'ghost' : 'primary'}" data-act="rc-addmissed">➕ Add ${newMissed} missed word${newMissed === 1 ? '' : 's'} to my list</button>` : ''}<button class="ghost" data-act="rc-go">Another round</button><button class="ghost" data-act="rc-close">Back to recall</button></div></div></div>`;
 }
 const rcWords = VIEWS.words;
-VIEWS.words = () => (ui.rc ? rcView() : rcWords());
+VIEWS.words = () => {
+  if (ui.rc && ui.rc.screen === 'done' && ui.words.tab !== 'recall') ui.rc = null; // the results of an old round must not sit in front of another tab you were sent to (Tricky words from the Progress page)
+  return ui.rc ? rcView() : rcWords();
+};
 Object.assign(ACT, {
   'rc-go': () => { clearInterval(ui.rc && ui.rc.tid); rcStart(); }, 'rc-add': rcAdd, 'rc-finish': rcFinish, 'rc-show': () => { rcSetup.show = !rcSetup.show; render(); },
   'rc-cancel': () => { if (ui.rc) clearInterval(ui.rc.tid); ui.rc = null; render(); }, 'rc-close': () => { ui.rc = null; render(); },

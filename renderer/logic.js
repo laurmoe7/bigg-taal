@@ -435,7 +435,7 @@
     const forms = new Set([w]);
     if (sep) forms.add(w0);
     if (pos === 'verb' || /en$/.test(w)) {
-      const st0 = w.replace(/en$/, ''), stems = new Set([st0]); // spelling changes: vrag -> vraag, lez -> lees, leev -> leef
+      const st0 = w.replace(/en$/, ''), stems = new Set([st0, L.verbStem(w)]); // spelling changes: vrag -> vraag, lez -> lees, leev -> leef, zegg -> zeg
       if (/[^aeiou][aeiou][^aeiou]$/.test(st0)) stems.add(st0.replace(/([aeiou])([^aeiou])$/, '$1$1$2'));
       for (const s of [...stems]) { if (/z$/.test(s)) stems.add(s.slice(0, -1) + 's'); if (/v$/.test(s)) stems.add(s.slice(0, -1) + 'f'); }
       for (const st of stems) if (st.length >= 2) [st, st + 't', st + 'e', st + 'en', st + 'te', st + 'ten', 'ge' + st + 't', 'ge' + st + 'd', 'ge' + st + 'en'].forEach((f) => forms.add(f));
@@ -890,7 +890,9 @@
   const nthWeekday = (y, m, weekday, n) => 1 + ((weekday - new Date(y, m, 1).getDay() + 7) % 7) + 7 * (n - 1);
   let bday = null; // { m: month 0-11, d: day } of your birthday
   L.setBirthday = (s) => { const x = /^\d{4}-(\d{2})-(\d{2})$/.exec(String(s || '')); bday = x ? { m: +x[1] - 1, d: +x[2] } : null; };
-  function holidayOf(d) {
+  // Is this day your birthday? Someone born on 29 February has it on the 28th in the other years.
+  const isBirthday = (d) => { const date = d || new Date(); if (!bday) return false; const feb29 = bday.m === 1 && bday.d === 29 && new Date(date.getFullYear(), 1, 29).getMonth() !== 1; return date.getMonth() === bday.m && date.getDate() === (feb29 ? 28 : bday.d); };
+  function holidayOf(d, noBirthday) { // noBirthday: the holiday of the day itself, for the hat you earn on it
     const date = d || new Date(), y = date.getFullYear(), m = date.getMonth(), day = date.getDate();
     if (m === 11 && day >= 18 && day <= 25) return 'christmas';
     if (m === 9 && day >= 25) return 'halloween';
@@ -899,7 +901,7 @@
       const fourth = 1 + ((4 - new Date(y, 10, 1).getDay() + 7) % 7) + 21;
       if (day === fourth || day === fourth - 1) return 'thanksgiving';
     }
-    if (bday && m === bday.m && day === bday.d) return 'birthday'; // your birthday, from Settings
+    if (!noBirthday && isBirthday(date)) return 'birthday'; // your birthday, from Settings
     if (m === 4 && day === 5) return 'bevrijding'; // Bevrijdingsdag
     if (m === 4 && day === nthWeekday(y, 4, 0, 2)) return 'mothersday'; // 2nd Sunday of May, the same in NL and the US
     if (m === 5 && day === nthWeekday(y, 5, 0, 3)) return 'fathersday'; // 3rd Sunday of June
@@ -915,7 +917,7 @@
     return diff >= -2 && diff <= 1 ? 'easter' : '';
   }
   const lookOf = (d) => holidayOf(d) || seasonOf(d);
-  L.seasonOf = seasonOf; L.holidayOf = holidayOf; L.lookOf = lookOf; L.easterSunday = easterSunday;
+  L.seasonOf = seasonOf; L.holidayOf = holidayOf; L.isBirthday = isBirthday; L.lookOf = lookOf; L.easterSunday = easterSunday;
 
   // ---------- levels (XP) ----------
   // 99 levels, shaped like RuneScape: each level costs a little more than the last, and the cost doubles about every 7 levels, so the

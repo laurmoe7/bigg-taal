@@ -20,7 +20,7 @@ function fmVerbItems() { // needs the sentence bank (SENTENCES), which loads the
   const byForm = new Map(); // form -> [{ v, kind }]
   const addForm = (v, kind, field, reg) => String(field || '').split('|').forEach((f) => { f = f.trim().toLowerCase(); if (!f || f === v.inf) return; if (!byForm.has(f)) byForm.set(f, []); byForm.get(f).push({ v, kind, reg }); });
   [[VERBS_IRREG, false], [VERBS_REG, true]].forEach(([list, reg]) => list.forEach((a) => { const v = vtVerb(a, reg); addForm(v, 'past', v.past, reg); addForm(v, 'pl', v.pl, reg); addForm(v, 'part', v.part, reg); }));
-  const taken = new Map(), out = [];
+  const taken = new Map(), ids = new Set(), out = [];
   for (const [nl, en] of SENTENCES) {
     if (nl.length > 75) continue;
     fmFormRe.lastIndex = 0; let m, n = 0, hit = null;
@@ -30,8 +30,9 @@ function fmVerbItems() { // needs the sentence bank (SENTENCES), which loads the
     if (got >= 2) continue; // two sentences per verb and form is plenty
     const rest = nl.toLowerCase().match(new RegExp('(^|[^\\p{L}])' + hit.m[0].toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}])', 'gu')) || [];
     if (rest.length > 1) continue; // the form appears twice: the gap would be ambiguous
-    taken.set(key, got + 1);
-    out.push({ id: 'fv:' + key + ':' + L.norm(nl).replace(/\s+/g, '-').slice(0, 40), group: hit.c.reg ? 'reg' : 'irreg', inf: hit.c.v.inf, meaning: hit.c.v.en, kind: hit.c.kind, v: hit.c.v,
+    const id = 'fv:' + key + ':' + L.norm(nl).replace(/\s+/g, '-').slice(0, 40); if (ids.has(id)) continue; // "Ik heb gewonnen!" and "Ik heb gewonnen.": the same card, wanted once
+    ids.add(id); taken.set(key, got + 1);
+    out.push({ id, group: hit.c.reg ? 'reg' : 'irreg', inf: hit.c.v.inf, meaning: hit.c.v.en, kind: hit.c.kind, v: hit.c.v,
       form: hit.m[0], before: nl.slice(0, hit.m.index), after: nl.slice(hit.m.index + hit.m[0].length), nl, en });
   }
   return (fmVerbCache = out);
@@ -178,7 +179,7 @@ document.addEventListener('change', (e) => {
   if (e.target.id === 'fm-n') { fmPrefs().n = +e.target.value; save(); render(); }
 });
 document.addEventListener('keydown', (e) => {
-  if (ui.view !== 'cards' || ui.cardsTab !== 'forms' || !fm.sess || !fmCur() || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (ui.view !== 'cards' || ui.cards || ui.cardsTab !== 'forms' || !fm.sess || !fmCur() || e.ctrlKey || e.metaKey || e.altKey) return; // ui.cards: word cards are on the screen, and a word-forms session kept for later must not answer to their keys
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
   const s = fm.sess, c = fmCur(), hk = hotkeys(), k = keyOf(e);
   if (s.phase === 'miss') return;
