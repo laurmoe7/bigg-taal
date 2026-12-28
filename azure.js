@@ -15,11 +15,15 @@ const xmlEsc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<':
 
 // the app's Piper-style length scale (1 = normal, 1.5 = slower) as a speaking-rate change for Azure (-50% .. +100%)
 const ratePct = (ls) => Math.max(-50, Math.min(100, Math.round((1 / (Number(ls) || 1) - 1) * 100)));
+// what goes between the <voice> tags: the text, wrapped in a speed change when the speed is not the normal one
+const ssmlInner = (text, ls) => { const pct = ratePct(ls), body = xmlEsc(text); return pct ? `<prosody rate="${pct > 0 ? '+' : ''}${pct}%">${body}</prosody>` : body; };
 function buildSsml(text, voice, ls) {
   if (!validVoice(voice)) throw new AzureError('bad', 'unknown voice');
-  const pct = ratePct(ls), body = xmlEsc(text);
-  return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${voice.slice(0, 5)}"><voice name="${voice}">${pct ? `<prosody rate="${pct > 0 ? '+' : ''}${pct}%">${body}</prosody>` : body}</voice></speak>`;
+  return `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${voice.slice(0, 5)}"><voice name="${voice}">${ssmlInner(text, ls)}</voice></speak>`;
 }
+// The characters Azure counts for a request: the text and any markup inside it (only the <speak> and <voice> tags are free).
+// So a clip at another speed costs about 30 characters more than its text, which adds up when the clips are single words.
+const billable = (text, ls) => ssmlInner(text, ls).length;
 
 // what went wrong, in a few kinds the app can talk about: auth (bad key), limit (quota or too fast), network, bad (our request), server
 class AzureError extends Error { constructor(code, message) { super(message || code); this.code = code; } }
@@ -49,4 +53,4 @@ async function synthesize({ key, region, voice, text, ls, fetchImpl, timeoutMs }
   return buf;
 }
 
-module.exports = { FREE_CHARS, SAFE_CHARS, validRegion, validVoice, hostFor, ratePct, buildSsml, AzureError, codeOfStatus, monthOf, usedIn, canSpend, addUsage, synthesize };
+module.exports = { FREE_CHARS, SAFE_CHARS, validRegion, validVoice, hostFor, ratePct, buildSsml, billable, AzureError, codeOfStatus, monthOf, usedIn, canSpend, addUsage, synthesize };

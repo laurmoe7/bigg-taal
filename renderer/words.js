@@ -88,8 +88,9 @@ function suggestTab() {
     ${shown.length ? `<div class="wgrid">${shown.map(card).join('')}</div>` : '<div class="empty">You have all of these. Try the next range! 🌸</div>'}${pager}`;
 }
 async function addSuggested(words) { // words: [dutch, ...]; adds them with real example sentences when found
-  const items = words.map((nl) => FREQ.find((x) => x[0] === nl)).filter(Boolean);
+  let items = words.map((nl) => FREQ.find((x) => x[0] === nl)).filter(Boolean);
   let idx = null; try { idx = await sentenceData(); } catch {}
+  items = items.filter((x) => !haveWord(x[0])); if (!items.length) return; // the sentences can take a moment to load the first time: a second click on Add in that moment must not add the words twice
   for (const [nl, en, , art, ty] of items) {
     const pos = ty === 'n' ? 'noun' : ty === 'v' ? 'verb' : 'other', ex = idx ? L.sentencesFor(nl, pos, idx, SENTENCES, 1)[0] : null;
     S.words.push(L.newWord({ nl, en, pos, article: artOf(art), example: ex ? ex[0] : '', exampleEn: ex ? ex[1] : '' }));

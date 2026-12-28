@@ -85,6 +85,8 @@ test('parseImport: JSON from Claude, bare array, plain text fallback', () => {
   assert.equal(j.words.length, 1); assert.equal(j.words[0].pos, 'noun'); assert.equal(j.lessons[0].title, 'Les 5');
   assert.equal(L.parseImport('[{"nl":"a","en":"b"}]').words.length, 1);
   assert.equal(L.parseImport('huis = house').words.length, 1);
+  // a BiggTaal export holds deleted words too: importing it must not bring them back
+  assert.deepEqual(L.parseImport(JSON.stringify({ v: 1, words: [{ nl: 'huis', en: 'house' }, { nl: 'weg', en: 'gone', deleted: true }] })).words.map((w) => w.nl), ['huis']);
 });
 
 test('fixState fills defaults', () => {
@@ -299,6 +301,12 @@ test('dictionary lookup: word, plural, past tense and English', () => {
   assert.deepEqual(L.dictToWord(D[0]), { nl: 'huis', en: 'house, home', article: 'het', pos: 'noun' });
   assert.equal(L.dictToWord(['dag', 'n', 'de/het', '', 'day']).article, '');
 });
+test('dictionary lookup, English: a meaning that is the word itself ranks above one that only contains it', () => {
+  const D = [['wandeling', 'n', 'de', 'wandelingen', 'walk, stroll'], ['pad', 'n', 'het', 'paden', 'path; place to walk'], ['lopen', 'v', '', 'liep,gelopen', 'to run; to walk']];
+  const ix = L.buildDictIndex(D), en = (q) => L.dictSearch(D, ix, q).filter((r) => r.how === 'english').map((r) => r.e[0]);
+  assert.deepEqual(en('walk'), ['wandeling', 'lopen', 'pad']); // "to walk" is the meaning (the "to" and the "; " before it do not count); "place to walk" only contains it
+  assert.deepEqual(en('to walk'), en('walk'));
+});
 
 test('dictionary lookup: Dutch spelling for past plurals, present forms, adjective endings and little words', () => {
   const D = [['krijgen', 'v', '', 'kreeg,gekregen', 'to get'], ['gaan', 'v', '', 'ging,gegaan,zijn', 'to go'], ['geven', 'v', '', 'gaf,gegeven', 'to give'], ['winnen', 'v', '', 'won,gewonnen', 'to win'],
@@ -498,4 +506,9 @@ test('tricky words: 4+ misses on a card that is still weak', () => {
   assert.equal(L.isTricky(w({ lapses: 5, box: 1, deleted: true })), false);
   const t = L.trickyWords([w({ nl: 'a', lapses: 4, box: 1 }), w({ nl: 'b', lapses: 6, box: 1, rv: { reps: 1, lapses: 1 } }), w({ nl: 'c' })]);
   assert.deepEqual(t.map((x) => x.nl), ['b', 'a']); assert.equal(L.missCount(t[0]), 7);
+});
+
+test('sentence explainer: a sentence that ends in a little word but has no verb it knows is skipped, not an error', () => {
+  for (const s of ['Hou je schoenen aan.', 'Hou daar toch mee op.', 'Tom moedigde Maria aan.']) assert.equal(L.explainSentence(s, { isVerb: () => false, isSepVerb: () => '' }), null);
+  assert.equal(L.explainSentence('Hou je schoenen aan.'), null);
 });

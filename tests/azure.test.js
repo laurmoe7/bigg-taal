@@ -54,3 +54,10 @@ test('the free allowance: counted per month, stops early, starts again next mont
   assert.deepEqual(A.addUsage(undefined, oct, 5), { month: oct, chars: 5 });
   assert.ok(A.SAFE_CHARS < A.FREE_CHARS);
 });
+
+test('the count includes the speed markup, because Azure bills it too', () => {
+  assert.equal(A.billable('hoi', 1), 3, 'normal speed: just the text');
+  assert.equal(A.billable('hoi', 1.5), '<prosody rate="-33%">hoi</prosody>'.length);
+  assert.ok(A.buildSsml('hoi', 'nl-NL-FennaNeural', 1.5).includes('<voice name="nl-NL-FennaNeural"><prosody rate="-33%">hoi</prosody></voice>'), 'and it is exactly what is sent inside <voice>');
+  assert.equal(A.billable('a & b', 1), 'a &amp; b'.length, 'counted as sent, so never less than Azure counts');
+});
